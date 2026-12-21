@@ -370,6 +370,47 @@ body.litefx header.top{backdrop-filter:none; -webkit-backdrop-filter:none;}
       <p>Your very own real Bitcoin wallet, right inside the game — set up with a grown-up.</p>
       <button class="bigbtn" id="openWalletBtn">Open My Wallet</button>
     </div>
+
+    <div class="hero" style="margin-top:22px;">
+      <h2 style="margin:4px 0;">🕹️ Gamer Account</h2>
+      <p id="jAcctHomeStatus">Playing takes a gamer account — sign in with your Gamer ID, like a PlayStation ID. A grown-up helps set it up.</p>
+      <button class="bigbtn green" id="openAccountBtn">Gamer Account — Sign In</button>
+    </div>
+  </section>
+
+  <!-- ============ GAMER ACCOUNT ============ -->
+  <section id="accountView">
+    <div class="conncard">
+      <h2>🕹️ Gamer Account — Sign In to Play</h2>
+      <p>Playing OPS Juniors takes a <b>gamer account</b>. Your account has a <b>Gamer ID</b> — like a PlayStation ID — that is yours. A grown-up helps you make it. Your Gamer ID and password stay right here on this device; they are never sent anywhere.</p>
+      <p id="jAcctStatus" style="font-weight:700;">Not signed in yet.</p>
+      <h3>Make a gamer account</h3>
+      <p>Pick a Gamer ID (3–20 letters, numbers, or _) and a password a grown-up can help you remember.</p>
+      <input class="namein" id="jAcctNewId" type="text" maxlength="20" placeholder="Choose your Gamer ID" aria-label="Choose your Gamer ID"><br><br>
+      <input class="namein" id="jAcctNewPw" type="password" placeholder="Password (8+ characters)" aria-label="New account password"><br><br>
+      <input class="namein" id="jAcctNewPw2" type="password" placeholder="Type the password again" aria-label="Repeat new account password"><br><br>
+      <button class="bigbtn green" id="jAcctCreateBtn">Create My Gamer Account</button>
+      <p class="feedback" id="jAcctCreateMsg"></p>
+      <h3>Sign in a player</h3>
+      <p>Player 1 signs in first. For 2-player and multiplayer games, every player signs in with their own Gamer ID.</p>
+      <input class="namein" id="jAcctId" type="text" maxlength="20" placeholder="Gamer ID" aria-label="Gamer ID"><br><br>
+      <input class="namein" id="jAcctPw" type="password" placeholder="Password" aria-label="Account password"><br><br>
+      <button class="bigbtn green" id="jAcctSignInBtn">Sign In This Player</button>
+      <p class="feedback" id="jAcctSignInMsg"></p>
+      <h3>Players &amp; how many are playing</h3>
+      <div id="jAcctPlayers"></div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin:10px 0;">
+        <button class="chipbtn" id="jModeSingle" aria-pressed="true">Single Player</button>
+        <button class="chipbtn" id="jModeTwo" aria-pressed="false">2 Players</button>
+        <button class="chipbtn" id="jModeMulti" aria-pressed="false">Multiplayer (3–4)</button>
+      </div>
+      <button class="bigbtn green" id="jAcctStartBtn">Start Playing</button>
+      <button class="chipbtn" id="jAcctSignOutBtn" style="background:#22304a;color:#fff;">Sign Out All Players</button>
+      <p class="feedback" id="jAcctPlayMsg"></p>
+      <div style="text-align:center; margin-top:14px;">
+        <button class="chipbtn" id="jAcctBackBtn" style="background:#22304a;color:#fff;">⬅ Back to Games</button>
+      </div>
+    </div>
   </section>
 
   <!-- ============ GAME ============ -->
@@ -432,7 +473,13 @@ body.litefx header.top{backdrop-filter:none; -webkit-backdrop-filter:none;}
   <section id="parentsView">
     <div class="conncard">
       <h2>For Parents &amp; Guardians</h2>
-      <p>This game has no ads, no buying, and no sign-ups for children, and nothing about your child is collected.</p>
+      <p>This game has no ads and no buying, and nothing about your child is collected or sent anywhere. Playing takes a gamer account with a Gamer ID (like a PlayStation ID) that a grown-up helps set up — the Gamer ID and its hashed password are stored on this device only.</p>
+      <h3 style="margin-top:16px;">Back Office — Gamer Accounts</h3>
+      <p>Every gamer account created on this device is recorded in the back office: the Gamer IDs and the day each account was created. Passwords are stored hashed, never in plain text, and are never shown.</p>
+      <div style="text-align:center; margin-top:10px;">
+        <button class="bigbtn" id="jAcctOfficeBtn">See Gamer Accounts (Grown-ups)</button>
+      </div>
+      <div id="jAcctOffice" style="margin-top:12px;"></div>
       <p>Program terms for OPS Juniors live in the <b>Dominion youth program agreement</b> — the agreement parents and guardians sign. That agreement is where the program's terms are kept; they are not in this children's game.</p>
       <div style="text-align:center; margin-top:14px;">
         <button class="chipbtn" id="parentsBackBtn" style="background:#22304a;color:#fff;">⬅ Back to Games</button>
@@ -723,6 +770,7 @@ function show(view){
   $("messageView").style.display = view==="message" ? "block":"none";
   $("goddessView").style.display = view==="goddess" ? "block":"none";
   $("feedbackView").style.display = view==="feedback" ? "block":"none";
+  $("accountView").style.display = view==="account" ? "block":"none";
   window.scrollTo(0,0);
 }
 function updateStars(){
@@ -805,6 +853,7 @@ function renderGrid(){
   });
 }
 function openActivity(a){
+  if(!jAcctSession()){ show("account"); return; }
   state.current=a.id;
   $("gameTitle").textContent = a.icon+" "+a.title;
   $("gameTie").textContent = a.tie;
@@ -1964,6 +2013,116 @@ function finishTest(){
   window.scrollTo(0,0);
 }
 
+
+/* ============ GAMER ACCOUNTS (device-local; Gamer ID sign-in) ============ */
+var JACCT_KEY = "opsjuniors.accounts.v1", JSESS_KEY = "opsjuniors.session.v1", JLOBBY_KEY = "opsjuniors.lobby.v1";
+var jMode = "single";
+function jAcctAll(){ try{ var a = JSON.parse(localStorage.getItem(JACCT_KEY) || "[]"); return (a && a.length !== undefined) ? a : []; }catch(e){ return []; } }
+function jAcctSaveAll(a){ try{ localStorage.setItem(JACCT_KEY, JSON.stringify(a)); }catch(e){} }
+function jAcctFind(id){ var k = String(id || "").trim().toLowerCase(), all = jAcctAll();
+  for(var i=0;i<all.length;i++){ if(all[i].id.toLowerCase() === k) return all[i]; } return null; }
+function jAcctSalt(){ var b = new Uint8Array(12);
+  if(window.crypto && crypto.getRandomValues) crypto.getRandomValues(b); else for(var i=0;i<12;i++) b[i] = Math.floor(Math.random()*256);
+  return Array.prototype.map.call(b, function(x){ return ("0"+x.toString(16)).slice(-2); }).join(""); }
+function jAcctHash(pw, salt){
+  if(window.crypto && crypto.subtle){ try{
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(salt + "::" + pw)).then(function(buf){
+      return { hash: Array.prototype.map.call(new Uint8Array(buf), function(x){ return ("0"+x.toString(16)).slice(-2); }).join(""), kdf: "SHA-256" };
+    }); }catch(e){}
+  }
+  return Promise.resolve().then(function(){
+    var h1 = 0x811c9dc5, h2 = 0x01000193, str = salt + "::" + pw;
+    for(var r=0;r<600;r++) for(var i=0;i<str.length;i++){ h1 = Math.imul(h1 ^ str.charCodeAt(i), 0x01000193) >>> 0; h2 = (Math.imul(h2, 31) + str.charCodeAt(i) + r) >>> 0; }
+    return { hash: ("0000000"+h1.toString(16)).slice(-8) + ("0000000"+h2.toString(16)).slice(-8), kdf: "local-stretch" };
+  });
+}
+function jAcctCreate(id, pw){
+  id = String(id || "").trim();
+  if(!/^[A-Za-z0-9_]{3,20}$/.test(id)) return Promise.resolve("Gamer ID must be 3\u201320 letters, numbers, or underscores.");
+  if(!pw || pw.length < 8) return Promise.resolve("Password must be at least 8 characters.");
+  if(jAcctFind(id)) return Promise.resolve("That Gamer ID is already taken on this device \u2014 pick another.");
+  var salt = jAcctSalt();
+  return jAcctHash(pw, salt).then(function(h){
+    var all = jAcctAll();
+    all.push({ id: id, salt: salt, hash: h.hash, kdf: h.kdf, created: new Date().toLocaleString() });
+    jAcctSaveAll(all); return null;
+  });
+}
+function jAcctVerify(id, pw){
+  var a = jAcctFind(id); if(!a) return Promise.resolve(false);
+  return jAcctHash(pw || "", a.salt).then(function(h){ return h.hash === a.hash; });
+}
+function jAcctSession(){ try{ var r = JSON.parse(localStorage.getItem(JSESS_KEY) || "null");
+  return (r && r.players && r.players.length) ? r : null; }catch(e){ return null; } }
+function jAcctSetSession(r){ try{ if(r) localStorage.setItem(JSESS_KEY, JSON.stringify(r)); else localStorage.removeItem(JSESS_KEY); }catch(e){} }
+function jAcctLobby(){ try{ var r = JSON.parse(sessionStorage.getItem(JLOBBY_KEY) || "[]"); return (r && r.length !== undefined) ? r : []; }catch(e){ return []; } }
+function jAcctSetLobby(l){ try{ sessionStorage.setItem(JLOBBY_KEY, JSON.stringify(l)); }catch(e){} }
+function jModeNeed(){ return jMode === "single" ? 1 : (jMode === "two" ? 2 : 3); }
+function jModeName(){ return jMode === "single" ? "Single player" : (jMode === "two" ? "2 players" : "Multiplayer"); }
+function paintJAcct(){
+  var ses = jAcctSession(), lob = jAcctLobby(), i, html = "";
+  var st = $("jAcctStatus");
+  if(st) st.textContent = ses ? ("Signed in \u2014 " + jModeNameFor(ses.mode) + ": " + ses.players.map(function(p,ix){ return "P"+(ix+1)+" "+p; }).join(" \u00b7 "))
+    : (lob.length ? ("Signed in so far: " + lob.map(function(p,ix){ return "P"+(ix+1)+" "+p; }).join(" \u00b7 ") + " \u2014 pick how many are playing and press Start Playing.")
+    : "Not signed in yet.");
+  var home = $("jAcctHomeStatus");
+  if(home) home.textContent = ses ? ("Signed in as " + ses.players.join(", ") + " \u2014 press a game to play!") : "Playing takes a gamer account \u2014 sign in with your Gamer ID, like a PlayStation ID. A grown-up helps set it up.";
+  var box = $("jAcctPlayers");
+  if(box){ for(i=0;i<4;i++){ html += '<div style="padding:6px 0;border-bottom:1px solid #eef2f8;"><b>Player ' + (i+1) + ':</b> ' + (lob[i] ? lob[i] : "\u2014 empty \u2014") + '</div>'; } box.innerHTML = html; }
+  [["jModeSingle","single"],["jModeTwo","two"],["jModeMulti","multi"]].forEach(function(pair){
+    var b = $(pair[0]); if(b) b.setAttribute("aria-pressed", jMode === pair[1] ? "true" : "false");
+  });
+}
+function jModeNameFor(m){ return m === "single" ? "Single player" : (m === "two" ? "2 players" : "Multiplayer"); }
+function jSetMode(m){ jMode = m; paintJAcct(); }
+$("jModeSingle").addEventListener("click", function(){ jSetMode("single"); });
+$("jModeTwo").addEventListener("click", function(){ jSetMode("two"); });
+$("jModeMulti").addEventListener("click", function(){ jSetMode("multi"); });
+$("jAcctCreateBtn").addEventListener("click", function(){
+  var id = $("jAcctNewId").value, pw = $("jAcctNewPw").value, pw2 = $("jAcctNewPw2").value, msg = $("jAcctCreateMsg");
+  if(pw !== pw2){ msg.textContent = "The two passwords don't match \u2014 try again."; return; }
+  jAcctCreate(id, pw).then(function(err){
+    msg.textContent = err || ("Account created \u2014 Gamer ID " + id.trim() + ". Now sign in below as Player 1.");
+    if(!err){ $("jAcctNewPw").value = ""; $("jAcctNewPw2").value = ""; paintJAcct(); }
+  });
+});
+$("jAcctSignInBtn").addEventListener("click", function(){
+  var id = ($("jAcctId").value || "").trim(), pw = $("jAcctPw").value, msg = $("jAcctSignInMsg"), lob = jAcctLobby();
+  if(lob.length >= 4){ msg.textContent = "All four player spots are full."; return; }
+  for(var i=0;i<lob.length;i++){ if(lob[i].toLowerCase() === id.toLowerCase()){ msg.textContent = id + " is already signed in."; return; } }
+  jAcctVerify(id, pw).then(function(ok){
+    if(!ok){ msg.textContent = "That Gamer ID and password don't match an account on this device."; return; }
+    lob.push(jAcctFind(id).id); jAcctSetLobby(lob); $("jAcctPw").value = "";
+    msg.textContent = jAcctFind(id).id + " signed in as Player " + lob.length + ".";
+    paintJAcct();
+  });
+});
+$("jAcctStartBtn").addEventListener("click", function(){
+  var lob = jAcctLobby(), msg = $("jAcctPlayMsg"), need = jModeNeed();
+  if(lob.length < need){ msg.textContent = jMode === "single" ? "Single player needs 1 signed-in player." : (jMode === "two" ? "2 players needs 2 signed-in players \u2014 sign in one more Gamer ID." : "Multiplayer needs 3 or 4 signed-in players \u2014 sign in more Gamer IDs."); return; }
+  if(jMode !== "multi" && lob.length > need){ msg.textContent = "That game takes exactly " + need + " player(s) \u2014 sign a player out or pick Multiplayer."; return; }
+  jAcctSetSession({ mode: jMode, players: lob.slice(0,4), started: new Date().toLocaleString() });
+  msg.textContent = "Game on \u2014 " + lob.slice(0,4).join(", ") + " in " + jModeName() + " mode.";
+  paintJAcct(); goHome();
+});
+$("jAcctSignOutBtn").addEventListener("click", function(){
+  jAcctSetSession(null); jAcctSetLobby([]);
+  $("jAcctPlayMsg").textContent = "All players signed out. Sign in to play again.";
+  paintJAcct();
+});
+$("jAcctBackBtn").addEventListener("click", function(){ goHome(); });
+$("openAccountBtn").addEventListener("click", function(){ show("account"); });
+var jOfficeBtn = $("jAcctOfficeBtn");
+if(jOfficeBtn) jOfficeBtn.addEventListener("click", function(){
+  parentGate().then(function(ok){
+    var box = $("jAcctOffice"); if(!box) return;
+    if(!ok){ box.innerHTML = "<p class='feedback bad'>That part needs a grown-up.</p>"; return; }
+    var all = jAcctAll();
+    box.innerHTML = all.length ? all.map(function(a){ return '<div style="padding:6px 0;border-bottom:1px solid #eef2f8;"><b>' + a.id + '</b> \u00b7 account created ' + a.created + '</div>'; }).join("")
+      : "<p>No gamer accounts created on this device yet.</p>";
+  });
+});
+paintJAcct();
 
 /* ============ PARENT GATE ============
    A quick grown-up check (a multiplication only a grown-up breezes through).
