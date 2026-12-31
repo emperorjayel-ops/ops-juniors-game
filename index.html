@@ -915,21 +915,7 @@ var ACTIVITIES = [
   desc:"Your word is your worth. Make the champion choice in every story.",
   tie:"📖 Mindset Book · 🎬 Movies 12, 16, 17 & 18", start:startChampionChoices}
 ];
-function renderGrid(){
-  ["chain","mind"].forEach(function(lane){
-    var grid = $(lane==="chain" ? "gridChain":"gridMind");
-    grid.innerHTML="";
-    ACTIVITIES.filter(function(a){return a.lane===lane;}).forEach(function(a){
-      var card = el("div","actcard"+(lane==="mind"?" mind":""));
-      card.innerHTML = "<h3>"+a.icon+" "+a.title+"</h3><div class='desc'>"+a.desc+"</div>"+
-        "<div class='tie'>"+a.tie+"</div>"+
-        "<div class='done'>"+(state.done[a.id] ? "✔ Done — "+"★".repeat(state.done[a.id]) : "")+"</div>";
-      var b = el("button","play", state.done[a.id] ? "Play Again" : "▶ Play");
-      b.addEventListener("click", function(){ openActivity(a); });
-      card.appendChild(b); grid.appendChild(card);
-    });
-  });
-}
+function renderGrid(){  var hubs={chain:{page:"blockchain.html",label:"Open the Blockchain games",list:"🔗 Build the Chain · 🔍 The Keeper's Walk · 🕵️ Spot the Changed Link · 🔑 Keys, Not Coins! · ✉️ Write It So the World Can Read It · 🪙 Token Designer"},mind:{page:"mindset.html",label:"Open the Mindset games",list:"🍑 Deal Detective · 🌱 Plant a Coin · 🧺 Needs First Sort · 🏅 Champion Choices"}};  ["chain","mind"].forEach(function(lane){   var grid=$(lane==="chain"?"gridChain":"gridMind");   grid.innerHTML="";   var h=hubs[lane];   var card=el("div","actcard"+(lane==="mind"?" mind":""));   card.innerHTML="<h3>"+(lane==="chain"?"6 games":"4 games")+"</h3><div class='desc'>"+h.list+"</div>";   var b=el("a","play",h.label);   b.href=h.page;   card.appendChild(b);grid.appendChild(card);  }); }
 function openActivity(a){
   if(!jAcctSession()){ show("account"); return; }
   state.current=a.id;
@@ -2830,7 +2816,7 @@ window.addEventListener("scroll", function(){
   $("backTopBtn").classList.toggle("show", window.scrollY > 300);
 });
 $("backTopBtn").addEventListener("click", function(){ window.scrollTo(0,0); });
-renderGrid(); updateStars(); show("home");
+renderGrid();updateStars();show("home");var h=location.hash.replace("#","");var g=ACTIVITIES.filter(function(a){return a.id===h;})[0];if(g){openActivity(g);}
 </script>
 </body>
 </html>
